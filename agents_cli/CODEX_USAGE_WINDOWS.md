@@ -2,6 +2,8 @@
 
 _Checked December 15, 2026._
 
+**Status: Incomplete.** This is an initial reference. I still need to study Codex’s five-hour usage window and reset behavior in more depth.
+
 ## Can I choose my own limit or reset time?
 
 OpenAI documents a plan-defined allowance and a meter that shows when it resets. I found no documented Codex setting for changing the five-hour allowance, setting a lower account-wide cap, or choosing a fixed daily reset time. Five hours refers to the window, not active coding time or a fixed number of prompts. *[1, section "How your usage allowance works"]* *[2]*
