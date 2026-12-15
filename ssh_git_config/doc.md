@@ -210,10 +210,10 @@ nano ~/.ssh/config
 # Copiar el alias y el valor de IdentityFile correspondientes a la cuenta.
 # Usar Windows + V para recuperarlos cuando se necesiten.
 
-eval "$(ssh-agent -s)" # o snippet (ver punto 9.)
+eval "$(ssh-agent -s)" # o snippet startagent (ver punto 9.)
 # Iniciar un agente
 
-ssh-add IdentityFile_copiado
+ssh-add IdentityFile_copiado # o snippet addwork (ver punto 9.)
 # Sustituir IdentityFile_copiado pegando con Windows + V el valor copiado desde config.
 
 # Introducir la passphrase
@@ -267,13 +267,16 @@ _expand_snippets() {
 
     case "${COMP_WORDS[COMP_CWORD]}" in
         startagent) COMPREPLY=('eval "$(ssh-agent -s)"') ;;
+        addwork) COMPREPLY=('ssh-add ~/.ssh/id_ed25519_github_trabajo') ;;
     esac
 }
 
 complete -I -F _expand_snippets -o noquote -o bashdefault -o default
 ```
 
-Para añadir más atajos, copia la línea de `startagent` antes de `esac` y cambia la abreviatura y el comando.
+Los snippets son especialmente útiles cuando usas varias cuentas SSH. Los nombres y las rutas de los archivos de identidad (`IdentityFile`) pueden ser largos y difíciles de recordar. Un atajo por cuenta te permite identificar la clave que quieres cargar sin memorizar la ruta completa.
+
+En este ejemplo, sustituye `~/.ssh/id_ed25519_github_trabajo` por la ruta de la clave privada que figura en `IdentityFile` para la cuenta de trabajo en `~/.ssh/config`. Para añadir otra cuenta, copia la línea de `addwork` antes de `esac` y cambia tanto el atajo como la ruta.
 
 **3. Recargar la configuración** en cada terminal que ya esté abierta.
 
@@ -287,7 +290,17 @@ En una terminal nueva, escribe `startagent` y pulsa **Tab**. Debería aparecer e
 eval "$(ssh-agent -s)"
 ```
 
-Pulsa **Enter** para iniciar el agente o **Ctrl+C** para cancelar. Si el atajo solo funciona después de ejecutar `source ~/.bashrc`, comprueba que tu archivo de inicio de sesión (normalmente `~/.bash_profile`) incluya esta línea.
+Pulsa **Enter** para iniciar el agente o **Ctrl+C** para cancelar.
+
+Una vez iniciado el agente, escribe `addwork` y pulsa **Tab**. Con la ruta del ejemplo, verás el siguiente comando.
+
+```bash
+ssh-add ~/.ssh/id_ed25519_github_trabajo
+```
+
+Revisa la ruta y pulsa **Enter** para cargar la clave. Si se solicita la frase de contraseña, introdúcela en la terminal. Nunca la guardes en el snippet.
+
+Si los atajos solo funcionan después de ejecutar `source ~/.bashrc`, comprueba que tu archivo de inicio de sesión (normalmente `~/.bash_profile`) incluya esta línea.
 
 ```bash
 [[ -f ~/.bashrc ]] && source ~/.bashrc
