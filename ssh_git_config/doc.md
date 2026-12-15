@@ -210,7 +210,7 @@ nano ~/.ssh/config
 # Copiar el alias y el valor de IdentityFile correspondientes a la cuenta.
 # Usar Windows + V para recuperarlos cuando se necesiten.
 
-eval "$(ssh-agent -s)"
+eval "$(ssh-agent -s)" # o snippet (ver punto 9.)
 # Iniciar un agente
 
 ssh-add IdentityFile_copiado
@@ -245,6 +245,65 @@ Para los mensajes de commit se recomienda seguir este formato:
 * Descripción detallada (opcional)
 
 Antes de ejecutar `git acp`, conviene revisar `git status`, ya que `git add .` puede incluir archivos que no se pretendía registrar.
+
+### 9. Crear snippets en Git Bash para todas las sesiones del usuario
+
+Con este atajo, al escribir `startagent` al inicio de la línea y pulsar **Tab**, Git Bash completará el comando para iniciar el agente SSH. Podrás revisarlo antes de ejecutarlo.
+
+**1. Abrir el archivo de configuración** desde Git Bash.
+
+```bash
+notepad ~/.bashrc
+```
+
+Si el archivo no existe, acepta crearlo. Al guardar, asegúrate de que se llame `.bashrc` sin la extensión `.txt`.
+
+**2. Añadir el siguiente bloque** al final del archivo y guardar los cambios.
+
+```bash
+# Snippets personalizados
+_expand_snippets() {
+    COMPREPLY=()
+
+    case "${COMP_WORDS[COMP_CWORD]}" in
+        startagent) COMPREPLY=('eval "$(ssh-agent -s)"') ;;
+    esac
+}
+
+complete -I -F _expand_snippets -o noquote -o bashdefault -o default
+```
+
+Para añadir más atajos, copia la línea de `startagent` antes de `esac` y cambia la abreviatura y el comando.
+
+**3. Recargar la configuración** en cada terminal que ya esté abierta.
+
+```bash
+source ~/.bashrc
+```
+
+En una terminal nueva, escribe `startagent` y pulsa **Tab**. Debería aparecer el siguiente comando sin ejecutarse.
+
+```bash
+eval "$(ssh-agent -s)"
+```
+
+Pulsa **Enter** para iniciar el agente o **Ctrl+C** para cancelar. Si el atajo solo funciona después de ejecutar `source ~/.bashrc`, comprueba que tu archivo de inicio de sesión (normalmente `~/.bash_profile`) incluya esta línea.
+
+```bash
+[[ -f ~/.bashrc ]] && source ~/.bashrc
+```
+
+#### Si el atajo falla en la terminal integrada de VS Code
+
+En **Preferencias: Abrir configuración de usuario (JSON)**, revisa el perfil `Git Bash` dentro de `terminal.integrated.profiles.windows`. Si la ruta de `path` ya no existe, reemplázala por la ruta real de `Git\bin\bash.exe`. Por ejemplo, si Git está instalado en `D:\Git`, usa `"path": "D:\\Git\\bin\\bash.exe"`.
+
+Guarda los cambios, abre una terminal nueva con el perfil **Git Bash** y ejecuta lo siguiente.
+
+```bash
+complete -p -I
+```
+
+Si la salida no incluye `_expand_snippets`, ejecuta `source ~/.bashrc` y repite la comprobación. Si aparece la función, prueba escribir `startagent` y pulsar **Ctrl+I**. Si funciona con **Ctrl+I** pero falla con **Tab**, revisa los atajos de teclado de VS Code asignados a **Tab** cuando la terminal tiene el foco.
 
 # Flujo diario en una cuenta y un repositorio ya configurados  
 
