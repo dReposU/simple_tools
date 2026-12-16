@@ -268,6 +268,7 @@ _expand_snippets() {
     case "${COMP_WORDS[COMP_CWORD]}" in
         startagent) COMPREPLY=('eval "$(ssh-agent -s)"') ;;
         addwork) COMPREPLY=('ssh-add ~/.ssh/id_ed25519_github_trabajo') ;;
+        addwork.a) COMPREPLY=('github-trabajo') ;;
     esac
 }
 
@@ -304,6 +305,35 @@ Si los atajos solo funcionan después de ejecutar `source ~/.bashrc`, comprueba 
 
 ```bash
 [[ -f ~/.bashrc ]] && source ~/.bashrc
+```
+
+#### Recuperar el alias SSH para clonar o configurar un remoto
+
+El sufijo `.a` significa «alias» en este ejemplo. Mientras que `addwork` completa el comando para cargar la clave, `addwork.a` recupera el valor de `Host` de la misma cuenta en `~/.ssh/config`. Así puedes usar un solo atajo para recordar el alias en distintas operaciones de Git.
+
+```sshconfig
+Host github-trabajo
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/id_ed25519_github_trabajo
+```
+
+Como `complete -I` solo actúa sobre la primera palabra del comando, empieza con la línea vacía.
+
+1. Escribe `addwork.a` y pulsa **Tab** para obtener `github-trabajo`. Si queda un espacio al final, bórralo con **Retroceso**.
+2. Añade `:organizacion/proyecto.git` justo después del alias. Sustituye `organizacion` y `proyecto` por el propietario y el nombre del repositorio.
+3. Pulsa **Ctrl+A** para volver al inicio de la línea y escribe el prefijo que corresponda, sin dejar espacios entre `git@` y el alias.
+
+Para **clonar** el repositorio, antepón `git clone git@`. La línea completa quedará así.
+
+```bash
+git clone git@github-trabajo:organizacion/proyecto.git
+```
+
+Para **actualizar un remoto existente** desde el repositorio local, antepón `git remote set-url origin git@`.
+
+```bash
+git remote set-url origin git@github-trabajo:organizacion/proyecto.git
 ```
 
 #### Si el atajo falla en la terminal integrada de VS Code
