@@ -246,107 +246,81 @@ Para los mensajes de commit se recomienda seguir este formato:
 
 Antes de ejecutar `git acp`, conviene revisar `git status`, ya que `git add .` puede incluir archivos que no se pretendía registrar.
 
-### 9. Crear snippets en Git Bash para todas las sesiones del usuario
+### 9. Configurar snippets de SSH en Git Bash y VS Code
 
-Con este atajo, al escribir `startagent` al inicio de la línea y pulsar **Tab**, Git Bash completará el comando para iniciar el agente SSH. Podrás revisarlo antes de ejecutarlo.
+Git Bash usa `Tab` para completar comandos y rutas, y Git también lo aprovecha para sugerir ramas y opciones. Para conservar ese comportamiento, usamos `bind -x` con **Alt+A**. Así podemos usar el mismo atajo en Git Bash y en la terminal integrada de VS Code si ambas terminales reciben la combinación.
 
-**1. Abrir el archivo de configuración** desde Git Bash.
+Escribe la abreviatura y pulsa **Alt+A**. La función sustituye la abreviatura justo antes del cursor y conserva el texto a ambos lados. Puedes revisar el resultado antes de pulsar **Enter**.
+
+#### Elegir qué abreviar
+
+Cuando la cuenta SSH ya está configurada en el equipo, puedes reutilizar estos datos en cada repositorio nuevo. El ejemplo usa la cuenta ficticia `foo` en el equipo `laptopFoo`.
+
+| Snippet | Para qué sirve |
+|---|---|
+| `snip` |  Aber el archivo `code ~/.bashrc` con VSC. |
+| `s` | Recarga `~/.bashrc` después de editarlo sin volver a escribir `source ~/.bashrc`. |
+| `startagent` | Inicia el agente SSH en la sesión actual sin memorizar la sintaxis de `eval`. |
+| `addwork` | Carga la clave privada de trabajo sin tener que recordar la ruta de `IdentityFile` de este equipo. |
+| `addwork.a` | Inserta el alias de `Host` para clonar un repositorio o cambiar la URL de `origin`. |
+| `addwork.n` | Inserta el nombre de usuario de GitHub. En el ejemplo también se usa como nombre del autor y propietario del repositorio. |
+| `addwork.e` | Inserta el correo `noreply` de la cuenta para evitar errores al copiar el identificador numérico. |
+| `conf` | Configura la firma SSH de los commits en el repositorio actual con la clave pública de trabajo. |
+
+#### Guardar los snippets en `~/.bashrc`
+
+Abre el archivo desde Git Bash con `notepad ~/.bashrc`. Si es nuevo, guárdalo sin la extensión `.txt`. Si usabas el método anterior, sustituye la función y la línea `complete -I` por este bloque. Conserva los demás alias y ajustes.
 
 ```bash
-notepad ~/.bashrc
-```
-
-Si el archivo no existe, acepta crearlo. Al guardar, asegúrate de que se llame `.bashrc` sin la extensión `.txt`.
-
-**2. Añadir el siguiente bloque** al final del archivo y guardar los cambios.
-
-```bash
-# Snippets personalizados
 _expand_snippets() {
-    COMPREPLY=()
+    local before="${READLINE_LINE:0:READLINE_POINT}"
+    local after="${READLINE_LINE:READLINE_POINT}"
+    local snippet expansion
 
-    case "${COMP_WORDS[COMP_CWORD]}" in
-        startagent) COMPREPLY=('eval "$(ssh-agent -s)"') ;;
-        addwork) COMPREPLY=('ssh-add ~/.ssh/id_ed25519_github_trabajo') ;;
-        addwork.a) COMPREPLY=('github-trabajo') ;;
+    [[ $before =~ ([a-zA-Z0-9_.-]+)$ ]] || return 0
+    snippet="${BASH_REMATCH[1]}"
+
+    case "$snippet" in
+
+        # Git Bash 
+        snip)       expansion='code ~/.bashrc' ;; 
+        s)          expansion='source ~/.bashrc' ;;
+        startagent) expansion='eval "$(ssh-agent -s)"' ;;
+
+        # Cuenta de trabajo en este equipo
+        addwork)   expansion='ssh-add ~/.ssh/id_ed25519_github_foo_laptopFoo' ;;
+        addwork.a) expansion='github-f-LF' ;;
+        addwork.n) expansion='foo' ;;
+        addwork.e) expansion='12345678+foo@users.noreply.github.com' ;;
+
+        # Firma de commits en el repositorio actual
+        conf) expansion='git config gpg.format ssh && git config user.signingkey ~/.ssh/foo.pub && git config commit.gpgsign true' ;;
+        *) return 0 ;;
     esac
+
+    before="${before%"$snippet"}$expansion"
+    READLINE_LINE="${before}${after}"
+    READLINE_POINT=${#before}
 }
 
-complete -I -F _expand_snippets -o noquote -o bashdefault -o default
+bind -x '"\ea":_expand_snippets'
 ```
 
-Los snippets son especialmente útiles cuando usas varias cuentas SSH. Los nombres y las rutas de los archivos de identidad (`IdentityFile`) pueden ser largos y difíciles de recordar. Un atajo por cuenta te permite identificar la clave que quieres cargar sin memorizar la ruta completa.
+Antes de guardar, copia `Host` e `IdentityFile` de `~/.ssh/config` y sustituye el usuario y el correo por los de tu cuenta. Consulta el correo exacto en **GitHub → Settings → Emails**. En `conf` usa la ruta de la clave pública de firma (`.pub`). Si trabajas con varias cuentas, duplica las entradas con otro prefijo y asigna un nombre distinto a cada configuración de firma. No guardes frases de contraseña en el archivo.
 
-En este ejemplo, sustituye `~/.ssh/id_ed25519_github_trabajo` por la ruta de la clave privada que figura en `IdentityFile` para la cuenta de trabajo en `~/.ssh/config`. Para añadir otra cuenta, copia la línea de `addwork` antes de `esac` y cambia tanto el atajo como la ruta.
+#### Probar la expansión
 
-**3. Recargar la configuración** en cada terminal que ya esté abierta.
+La primera vez, ejecuta `source ~/.bashrc`. Si migraste desde `complete -I`, abre una terminal nueva para descartar el registro anterior. En adelante, después de guardar cambios, expande `s` y pulsa **Enter** en cada sesión abierta que quieras actualizar.
+
+Para probarlo sin ejecutar nada, escribe `git clone git@addwork.a:foo/new-repository.git`. Coloca el cursor justo antes de los dos puntos y pulsa **Alt+A**. La línea quedará así.
 
 ```bash
-source ~/.bashrc
+git clone git@github-f-LF:foo/new-repository.git
 ```
 
-En una terminal nueva, escribe `startagent` y pulsa **Tab**. Debería aparecer el siguiente comando sin ejecutarse.
+Pulsa **Ctrl+C** para cancelar la prueba. En el [notebook](./ssh_config.ipynb) encontrarás el flujo completo para configurar un repositorio nuevo con estos snippets.
 
-```bash
-eval "$(ssh-agent -s)"
-```
-
-Pulsa **Enter** para iniciar el agente o **Ctrl+C** para cancelar.
-
-Una vez iniciado el agente, escribe `addwork` y pulsa **Tab**. Con la ruta del ejemplo, verás el siguiente comando.
-
-```bash
-ssh-add ~/.ssh/id_ed25519_github_trabajo
-```
-
-Revisa la ruta y pulsa **Enter** para cargar la clave. Si se solicita la frase de contraseña, introdúcela en la terminal. Nunca la guardes en el snippet.
-
-Si los atajos solo funcionan después de ejecutar `source ~/.bashrc`, comprueba que tu archivo de inicio de sesión (normalmente `~/.bash_profile`) incluya esta línea.
-
-```bash
-[[ -f ~/.bashrc ]] && source ~/.bashrc
-```
-
-#### Recuperar el alias SSH para clonar o configurar un remoto
-
-El sufijo `.a` significa «alias» en este ejemplo. Mientras que `addwork` completa el comando para cargar la clave, `addwork.a` recupera el valor de `Host` de la misma cuenta en `~/.ssh/config`. Así puedes usar un solo atajo para recordar el alias en distintas operaciones de Git.
-
-```sshconfig
-Host github-trabajo
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/id_ed25519_github_trabajo
-```
-
-Como `complete -I` solo actúa sobre la primera palabra del comando, empieza con la línea vacía.
-
-1. Escribe `addwork.a` y pulsa **Tab** para obtener `github-trabajo`. Si queda un espacio al final, bórralo con **Retroceso**.
-2. Añade `:organizacion/proyecto.git` justo después del alias. Sustituye `organizacion` y `proyecto` por el propietario y el nombre del repositorio.
-3. Pulsa **Ctrl+A** para volver al inicio de la línea y escribe el prefijo que corresponda, sin dejar espacios entre `git@` y el alias.
-
-Para **clonar** el repositorio, antepón `git clone git@`. La línea completa quedará así.
-
-```bash
-git clone git@github-trabajo:organizacion/proyecto.git
-```
-
-Para **actualizar un remoto existente** desde el repositorio local, antepón `git remote set-url origin git@`.
-
-```bash
-git remote set-url origin git@github-trabajo:organizacion/proyecto.git
-```
-
-#### Si el atajo falla en la terminal integrada de VS Code
-
-En **Preferencias: Abrir configuración de usuario (JSON)**, revisa el perfil `Git Bash` dentro de `terminal.integrated.profiles.windows`. Si la ruta de `path` ya no existe, reemplázala por la ruta real de `Git\bin\bash.exe`. Por ejemplo, si Git está instalado en `D:\Git`, usa `"path": "D:\\Git\\bin\\bash.exe"`.
-
-Guarda los cambios, abre una terminal nueva con el perfil **Git Bash** y ejecuta lo siguiente.
-
-```bash
-complete -p -I
-```
-
-Si la salida no incluye `_expand_snippets`, ejecuta `source ~/.bashrc` y repite la comprobación. Si aparece la función, prueba escribir `startagent` y pulsar **Ctrl+I**. Si funciona con **Ctrl+I** pero falla con **Tab**, revisa los atajos de teclado de VS Code asignados a **Tab** cuando la terminal tiene el foco.
+Si el atajo falla, ejecuta `bind -X | grep _expand_snippets` en ambas terminales. Si no aparece la función, comprueba que el perfil sea Git Bash y que cargue `~/.bashrc`. Si aparece en ambas y solo falla en VS Code, revisa los métodos abreviados de teclado del editor para **Alt+A** con la terminal enfocada.
 
 # Flujo diario en una cuenta y un repositorio ya configurados  
 
