@@ -210,11 +210,12 @@ nano ~/.ssh/config
 # Copiar el alias y el valor de IdentityFile correspondientes a la cuenta.
 # Usar Windows + V para recuperarlos cuando se necesiten.
 
-eval "$(ssh-agent -s)" # o snippet startagent (ver punto 9.)
+eval "$(ssh-agent -s)"
 # Iniciar un agente
 
-ssh-add IdentityFile_copiado # o snippet addwork (ver punto 9.)
+ssh-add IdentityFile_copiado
 # Sustituir IdentityFile_copiado pegando con Windows + V el valor copiado desde config.
+# El snippet foo del paso 9 reúne los dos comandos anteriores.
 
 # Introducir la passphrase
 
@@ -254,18 +255,19 @@ Escribe la abreviatura y pulsa **Alt+A**. La función sustituye la abreviatura j
 
 #### Elegir qué abreviar
 
-Cuando la cuenta SSH ya está configurada en el equipo, puedes reutilizar estos datos en cada repositorio nuevo. El ejemplo usa la cuenta ficticia `foo` en el equipo `laptopFoo`.
+El ejemplo usa la cuenta ficticia `foo` en `laptopFoo`. El prefijo identifica la cuenta y el sufijo indica qué dato insertar. Los snippets `rem`, `iden` y `sign` generan plantillas que se completan con otros snippets.
 
 | Snippet | Para qué sirve |
 |---|---|
-| `snip` |  Aber el archivo `code ~/.bashrc` con VSC. |
-| `s` | Recarga `~/.bashrc` después de editarlo sin volver a escribir `source ~/.bashrc`. |
-| `startagent` | Inicia el agente SSH en la sesión actual sin memorizar la sintaxis de `eval`. |
-| `addwork` | Carga la clave privada de trabajo sin tener que recordar la ruta de `IdentityFile` de este equipo. |
-| `addwork.a` | Inserta el alias de `Host` para clonar un repositorio o cambiar la URL de `origin`. |
-| `addwork.n` | Inserta el nombre de usuario de GitHub. En el ejemplo también se usa como nombre del autor y propietario del repositorio. |
-| `addwork.e` | Inserta el correo `noreply` de la cuenta para evitar errores al copiar el identificador numérico. |
-| `conf` | Configura la firma SSH de los commits en el repositorio actual con la clave pública de trabajo. |
+| `sni` | Abre `~/.bashrc` en VS Code para editar los atajos. |
+| `r` | Recarga los cambios en la terminal actual. |
+| `foo` | Inicia un agente y carga la clave privada de esta cuenta sin memorizar su ruta en cada equipo. |
+| `foo.a` | Inserta el alias SSH definido en `Host` para elegir la cuenta al clonar, actualizar o configurar el remoto. |
+| `foo.n` | Inserta el usuario de GitHub como nombre de autor del ejemplo. |
+| `foo.e` | Inserta el correo `noreply` completo, incluido el identificador numérico. |
+| `rem` | Prepara el cambio de URL de `origin`. |
+| `iden` | Configura el nombre y el correo del autor en el repositorio actual. |
+| `sign` | Activa la firma SSH de los commits en este repositorio. |
 
 #### Guardar los snippets en `~/.bashrc`
 
@@ -282,19 +284,20 @@ _expand_snippets() {
 
     case "$snippet" in
 
-        # Git Bash 
-        snip)       expansion='code ~/.bashrc' ;; 
-        s)          expansion='source ~/.bashrc' ;;
-        startagent) expansion='eval "$(ssh-agent -s)"' ;;
+        # Editar y recargar la configuración de Git Bash
+        sni) expansion='code ~/.bashrc' ;; # SNIppets
+        r)   expansion='source ~/.bashrc' ;; # Recargar ...
 
-        # Cuenta de trabajo en este equipo
-        addwork)   expansion='ssh-add ~/.ssh/id_ed25519_github_foo_laptopFoo' ;;
-        addwork.a) expansion='github-f-LF' ;;
-        addwork.n) expansion='foo' ;;
-        addwork.e) expansion='12345678+foo@users.noreply.github.com' ;;
+        # Cuenta y claves de este equipo
+        foo)     expansion='eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519_github_foo_laptopFoo' ;; # el snippet más frecuente
+        foo.a)   expansion='github-f-LF' ;; # .a viene de alias
+        foo.n)   expansion='foo' ;; # .n viene de nombre
+        foo.e)   expansion='12345678+foo@users.noreply.github.com' ;; #e viene de email
 
-        # Firma de commits en el repositorio actual
-        conf) expansion='git config gpg.format ssh && git config user.signingkey ~/.ssh/foo.pub && git config commit.gpgsign true' ;;
+        # Plantillas para configurar el repositorio local
+        rem)  expansion='git remote set-url origin git@foo.a:repo_owner/repo_name.git' ;; # rem viene de REMote
+        iden) expansion='git config user.name "foo.n" && git config user.email "foo.e"' ;; # iden de IDENtity (identidad)
+        sign) expansion='git config gpg.format ssh && git config user.signingkey foo.pub && git config commit.gpgsign true' ;; # sign de SIGNing (firma)
         *) return 0 ;;
     esac
 
@@ -306,13 +309,13 @@ _expand_snippets() {
 bind -x '"\ea":_expand_snippets'
 ```
 
-Antes de guardar, copia `Host` e `IdentityFile` de `~/.ssh/config` y sustituye el usuario y el correo por los de tu cuenta. Consulta el correo exacto en **GitHub → Settings → Emails**. En `conf` usa la ruta de la clave pública de firma (`.pub`). Si trabajas con varias cuentas, duplica las entradas con otro prefijo y asigna un nombre distinto a cada configuración de firma. No guardes frases de contraseña en el archivo.
+Para añadir una cuenta, duplica las cinco entradas de `foo` con otro prefijo. En ese caso, se recomienda agrupar por categoría en vez de cuenta: Inicialización, Alias, nombre y correo. Al expandir una plantilla, cambia el prefijo de cada marcador antes de expandirlo. No guardes frases de contraseña en el archivo.
 
 #### Probar la expansión
 
-La primera vez, ejecuta `source ~/.bashrc`. Si migraste desde `complete -I`, abre una terminal nueva para descartar el registro anterior. En adelante, después de guardar cambios, expande `s` y pulsa **Enter** en cada sesión abierta que quieras actualizar.
+La primera vez, ejecuta `source ~/.bashrc`. Para editar el archivo en VS Code, expande `sni` y pulsa **Enter** si tienes `code` en el PATH. Después de guardar, expande `r` y pulsa **Enter** en cada sesión abierta que quieras actualizar.
 
-Para probarlo sin ejecutar nada, escribe `git clone git@addwork.a:foo/new-repository.git`. Coloca el cursor justo antes de los dos puntos y pulsa **Alt+A**. La línea quedará así.
+Para probarlo sin ejecutar nada, escribe `git clone git@foo.a:foo/new-repository.git`. Coloca el cursor justo antes de los dos puntos y pulsa **Alt+A**. La línea quedará así.
 
 ```bash
 git clone git@github-f-LF:foo/new-repository.git
@@ -351,6 +354,13 @@ eval "$(ssh-agent -k)"
 
 # Volver al paso 7.
 ```
+
+# Flujo diario en una cuenta y un repositorio ya configurados y con snippets
+1. Abrir el repositorio en VS Code.
+1. Abrir una instancia de Git Bash integrada.
+1. foo (expandir y ejecutar), añadir el passphrase, git pull, trabajar en el repo, git acp
+
+
 # Referencias
 
 [1] GitHub. (n.d.). *Connecting to GitHub with SSH*. GitHub Docs. Retrieved May 28, 2026, from https://docs.github.com/en/authentication/connecting-to-github-with-ssh  
