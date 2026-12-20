@@ -262,6 +262,7 @@ El ejemplo usa la cuenta ficticia `foo` en `laptopFoo`. El prefijo identifica la
 | `sni` | Abre `~/.bashrc` en VS Code para editar los atajos. |
 | `r` | Recarga los cambios en la terminal actual. |
 | `foo` | Inicia un agente y carga la clave privada de esta cuenta sin memorizar su ruta en cada equipo. |
+| `foo.i` | Inserta el identity file de la cuenta. |
 | `foo.a` | Inserta el alias SSH definido en `Host` para elegir la cuenta al clonar, actualizar o configurar el remoto. |
 | `foo.n` | Inserta el usuario de GitHub como nombre de autor del ejemplo. |
 | `foo.e` | Inserta el correo `noreply` completo, incluido el identificador numérico. |
@@ -290,6 +291,7 @@ _expand_snippets() {
 
         # Cuenta y claves de este equipo
         foo)     expansion='eval "$(ssh-agent -s)" && ssh-add ~/.ssh/id_ed25519_github_foo_laptopFoo' ;; # el snippet más frecuente
+        foo.i)     expansion='~/.ssh/id_ed25519_github_foo_laptopFoo' ;; # .i identity file
         foo.a)   expansion='github-f-LF' ;; # .a viene de alias
         foo.n)   expansion='foo' ;; # .n viene de nombre
         foo.e)   expansion='12345678+foo@users.noreply.github.com' ;; #e viene de email
@@ -297,7 +299,7 @@ _expand_snippets() {
         # Plantillas para configurar el repositorio local
         rem)  expansion='git remote set-url origin git@foo.a:repo_owner/repo_name.git' ;; # rem viene de REMote
         iden) expansion='git config user.name "foo.n" && git config user.email "foo.e"' ;; # iden de IDENtity (identidad)
-        sign) expansion='git config gpg.format ssh && git config user.signingkey foo.pub && git config commit.gpgsign true' ;; # sign de SIGNing (firma)
+        sign) expansion='git config gpg.format ssh && git config user.signingkey foo.i.pub && git config commit.gpgsign true' ;; # sign de SIGNing (firma)
         *) return 0 ;;
     esac
 
